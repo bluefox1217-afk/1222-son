@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>중국 업체 개발 추진 툴</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --track: #E3E5E9;
+  --text: #111214;
+  --quiet: #63686F;
+  --faint: #9AA0A8;
+  --key: #000000;
+  --on-key: #FFFFFF;
+  --green: #0B6B42;
+  --green-bg: #E3F3EB;
+  --amber: #7A4900;
+  --amber-bg: #FBEFD5;
+  --red: #A3261E;
+  --red-bg: #FBE8E6;
+  --red-solid: #A3261E;
+  --on-red-solid: #FFFFFF;
+  --toast-bg: #1F2126;
+  --toast-fg: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .07);
+    --track: rgb(255 255 255 / .14);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --green: #6EE7A8;
+    --green-bg: rgba(52, 211, 153, .16);
+    --amber: #F2C063;
+    --amber-bg: rgba(242, 192, 99, .16);
+    --red: #FF9E96;
+    --red-bg: rgba(255, 120, 110, .16);
+    --red-solid: #FF9E96;
+    --on-red-solid: #111214;
+    --toast-bg: #F4F5F7;
+    --toast-fg: #111214;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+a { color: inherit; }
+.glyph { width: 20px; height: 20px; flex: none; }
+
+.quiet { color: var(--quiet); }
+.small { font-size: 12.5px; }
+.tiny { font-size: 11.5px; }
+
+/* Shell */
+.shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 14px 14px calc(30px + env(safe-area-inset-bottom));
+}
+@media (min-width: 700px) {
+  .shell { padding: 22px 22px calc(34px + env(safe-area-inset-bottom)); }
+}
+.top { margin: 0 2px 12px; }
+.top h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; text-wrap: balance; }
+.top-sub { margin-top: 3px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--card);
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color .15s ease-out, color .15s ease-out, transform .12s ease-out;
+}
+.tab[aria-selected="true"] { background: var(--key); color: var(--on-key); }
+.tab:active { transform: scale(.97); }
+.tab:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+/* Panes */
+.panes { display: block; }
+.pane { display: none; flex-direction: column; gap: 14px; min-width: 0; }
+.pane.active { display: flex; }
+@media (min-width: 1080px) {
+  .tabs { display: none; }
+  .panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .92fr) minmax(0, 1.13fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .pane { display: flex; }
+}
+
+/* Cards */
+.card { background: var(--card); border-radius: 20px; padding: 16px; min-width: 0; }
+.card-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.35; margin: 0 0 10px; }
+.card-title.tight { margin-bottom: 3px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; }
+.card-head .card-title { margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.stack-sm { display: flex; flex-direction: column; gap: 10px; }
+.empty { color: var(--quiet); font-size: 13.5px; padding: 4px 0; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .12s ease-out, background-color .15s ease-out, opacity .15s ease-out;
+}
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+.btn.key { background: var(--key); color: var(--on-key); }
+.btn.fill { background: var(--fill); color: var(--text); }
+.btn.sm { padding: 0 13px; font-size: 13px; }
+.btn.block { width: 100%; }
+.btn .glyph { width: 18px; height: 18px; }
+.btn.danger { background: var(--red-bg); color: var(--red); }
+.btn.danger-solid { background: var(--red-solid); color: var(--on-red-solid); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn-row .btn { flex: 1 1 auto; }
+.linkbtn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkbtn:active { transform: scale(.97); }
+.linkbtn:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; border-radius: 8px; }
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.badge.ok { color: var(--green); background: var(--green-bg); }
+.badge.warn { color: var(--amber); background: var(--amber-bg); }
+.badge.bad { color: var(--red); background: var(--red-bg); }
+.badge.neutral { color: var(--quiet); background: var(--fill); }
+.badge.active { color: var(--text); background: var(--fill); }
+.badge.active .dot { background: var(--text); }
+
+/* Fields */
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fld-label { font-size: 12.5px; font-weight: 600; color: var(--quiet); line-height: 1.35; }
+.inp {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  transition: box-shadow .12s ease-out;
+}
+.inp::placeholder { color: var(--faint); }
+.inp:focus { outline: none; box-shadow: 0 0 0 2px var(--key); }
+textarea.inp { min-height: 72px; resize: vertical; display: block; }
+input[type="number"].inp { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"].inp::-webkit-outer-spin-button,
+input[type="number"].inp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="date"].inp { min-height: 44px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+
+/* Segmented control */
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--fill); border-radius: 12px; }
+.seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .15s ease-out, color .15s ease-out, transform .12s ease-out;
+}
+.seg button:active { transform: scale(.97); }
+.seg button[aria-checked="true"] { background: var(--key); color: var(--on-key); }
+.seg button:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+.seg.req button { font-size: 12.5px; }
+.seg.req button[aria-checked="true"][data-value="예"] { background: var(--green-bg); color: var(--green); box-shadow: inset 0 0 0 1.5px currentColor; }
+.seg.req button[aria-checked="true"][data-value="미확인"] { background: var(--amber-bg); color: var(--amber); box-shadow: inset 0 0 0 1.5px currentColor; }
+.seg.req button[aria-checked="true"][data-value="아니오"] { background: var(--red-bg); color: var(--red); box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* Hero (1위 추천) */
+.hero {
+  background: #14181F url(_platform/backdrops/j3.jpg) center / cover;
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 18px;
+  overflow: hidden;
+  min-width: 0;
+}
+.hero-label { font-size: 12.5px; font-weight: 600; color: rgb(255 255 255 / .74); }
+.hero-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 3px; }
+.hero-name { font-size: 22px; font-weight: 800; line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
+.hero-score { font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; margin-left: auto; }
+.hero-unit { font-size: 14px; font-weight: 600; letter-spacing: 0; color: rgb(255 255 255 / .74); }
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin-top: 9px; font-size: 12.5px; line-height: 1.45; color: rgb(255 255 255 / .86); }
+.hero-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 999px; background: rgb(255 255 255 / .16); color: #FFFFFF; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.hero-badge.ok { background: rgb(110 231 168 / .24); color: #C6F7DD; }
+.hero-badge.bad { background: rgb(255 120 110 / .32); color: #FFD5CF; }
+.hero-warn { margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: rgb(255 255 255 / .12); color: #FFD9A8; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.hero-quiet { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.hero-sub { margin-top: 6px; font-size: 13px; line-height: 1.5; color: rgb(255 255 255 / .82); }
+
+/* Weighted score chart */
+.barrow { padding: 7px 0 9px; }
+.barrow-top { display: flex; align-items: baseline; gap: 8px; }
+.barrow-rank { font-size: 12px; font-weight: 700; color: var(--quiet); min-width: 22px; }
+.barrow-name { font-size: 14.5px; font-weight: 700; min-width: 0; }
+.barrow-score { margin-left: auto; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.barrow-track { margin-top: 6px; height: 12px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.barrow-fill { height: 100%; border-radius: 999px; background: var(--quiet); transition: width .2s ease-out; }
+.barrow.first .barrow-fill { background: var(--key); }
+
+/* Strengths */
+.strrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 0; }
+.strrow:first-child { padding-top: 2px; }
+.strrow:last-child { padding-bottom: 2px; }
+.strlabel { font-size: 13.5px; font-weight: 700; min-width: 0; }
+.strval { font-size: 13px; color: var(--text); text-align: right; min-width: 0; flex: 0 1 auto; }
+.strval b { font-weight: 800; }
+
+/* Weights */
+.wrow { padding: 5px 0 7px; }
+.wrow-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wlabel { font-size: 14px; font-weight: 700; }
+.wval { font-size: 14px; font-weight: 800; }
+.wctrl { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.stepbtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform .12s ease-out, background-color .15s ease-out;
+}
+.stepbtn:active { transform: scale(.94); }
+.stepbtn:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+.stepbtn .glyph { width: 18px; height: 18px; }
+.wrange {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.wrange::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--key) 0 var(--p, 0%), var(--track) var(--p, 0%) 100%);
+}
+.wrange::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--key);
+  box-shadow: 0 1px 4px rgb(0 0 0 / .18);
+}
+.wrange::-moz-range-track { height: 6px; border-radius: 999px; background: var(--track); }
+.wrange::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--key); }
+.wrange::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--card); border: 2px solid var(--key); }
+.wrange:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; border-radius: 12px; }
+.hint { margin-top: 6px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+
+/* Supplier cards */
+.sup { background: var(--card); border-radius: 20px; padding: 16px; min-width: 0; }
+.sup-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "info score" "meta toggle";
+  align-items: center;
+  gap: 6px 10px;
+}
+.sup-info { grid-area: info; min-width: 0; }
+.sup-line1 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.rank-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rank-tag.top { background: var(--key); color: var(--on-key); }
+.sup-name { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.35; min-width: 0; }
+.sup-line2 { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.sup-score-box { grid-area: score; display: flex; align-items: baseline; justify-content: flex-end; gap: 4px; }
+.sup-score { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.sup-toggle { grid-area: toggle; justify-self: end; }
+.sup-body { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.sup-del { display: flex; flex-direction: column; gap: 8px; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.confirm-text { font-size: 13px; font-weight: 600; color: var(--quiet); }
+
+/* Required conditions */
+.req-list { display: flex; flex-direction: column; gap: 10px; }
+.req-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.req-label { font-size: 13px; font-weight: 600; line-height: 1.4; }
+
+/* Score buttons */
+.score-list { display: flex; flex-direction: column; gap: 10px; }
+.score-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.score-label { font-size: 13.5px; font-weight: 600; }
+.scores { display: flex; gap: 6px; }
+.scores button {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .12s ease-out, color .12s ease-out, transform .12s ease-out;
+}
+.scores button:active { transform: scale(.95); }
+.scores button[aria-checked="true"] { background: var(--key); color: var(--on-key); }
+.scores button:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+/* Plan */
+.prog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.prog-pct { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.prog-track { margin-top: 10px; height: 12px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 999px; background: var(--key); transition: width .2s ease-out; }
+.step-head { display: flex; align-items: center; gap: 6px; }
+.step-title-col { flex: 1 1 auto; min-width: 0; }
+.step-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.phase { font-size: 12.5px; font-weight: 800; color: var(--quiet); }
+.step-title { font-size: 15px; font-weight: 700; }
+.chk-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; cursor: pointer; }
+.chk { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chk-box {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--quiet);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-key);
+  background: transparent;
+  transition: background-color .12s ease-out, border-color .12s ease-out;
+}
+.chk-box .glyph { width: 16px; height: 16px; opacity: 0; transition: opacity .12s ease-out; }
+.chk:checked + .chk-box { background: var(--key); border-color: var(--key); }
+.chk:checked + .chk-box .glyph { opacity: 1; }
+.chk:focus-visible + .chk-box { box-shadow: 0 0 0 2px var(--key); }
+.step-del { display: flex; flex-direction: column; gap: 6px; }
+.step > .grid2 { margin-top: 10px; }
+.step > .fld { margin-top: 12px; }
+
+/* Report */
+.rpt-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.28; margin: 0 0 4px; text-wrap: balance; }
+.rpt-meta { font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+.rsec { margin-top: 22px; }
+.rsec h3 { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.4; margin: 0 0 8px; text-wrap: balance; }
+.rsub { font-size: 13px; font-weight: 700; margin: 12px 0 5px; }
+.rlist { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.55; }
+.rlist li::marker { color: var(--quiet); font-weight: 700; }
+.rlist.num { list-style: decimal; }
+.rlist:not(.num) { list-style: disc; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--fill); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.stat-label { font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.35; }
+.stat-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; margin-top: 2px; }
+.stat-val.small-val { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; }
+.stat-unit { font-size: 12.5px; font-weight: 600; color: var(--quiet); margin-left: 2px; letter-spacing: 0; }
+.stat-score { color: var(--quiet); font-weight: 800; margin-left: 3px; }
+.rmeta-line { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+.rl-warn { color: var(--amber); font-weight: 700; }
+.rcmp { background: var(--fill); border-radius: 12px; padding: 12px; }
+.rcmp + .rcmp { margin-top: 8px; }
+.rcmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.rcmp-rank { font-size: 12px; font-weight: 700; color: var(--quiet); }
+.rcmp-head b { font-size: 15px; font-weight: 800; }
+.rcmp-score { margin-left: auto; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.rcmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; margin-top: 9px; }
+.rcmp-grid > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rcmp-grid > div.wide { grid-column: 1 / -1; }
+.rcmp-grid span { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
+.rcmp-grid b { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+.rcmp-pc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.rcmp-pc ul { margin: 3px 0 0; padding-left: 15px; font-size: 13px; line-height: 1.5; }
+.pc-label { font-size: 11.5px; font-weight: 700; }
+.pc-label.plus { color: var(--green); }
+.pc-label.minus { color: var(--red); }
+.rchecklist { background: var(--fill); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.rchecklist-title { font-size: 12.5px; font-weight: 700; }
+.rchecklist ul { margin: 4px 0 0; padding-left: 16px; font-size: 13px; line-height: 1.55; }
+.rreq { background: var(--fill); border-radius: 12px; padding: 12px; }
+.rreq-title { font-size: 12.5px; font-weight: 700; line-height: 1.45; }
+.rreq ul { margin: 4px 0 0; padding-left: 16px; font-size: 13px; line-height: 1.55; }
+.rreq-terms { margin: 4px 0 0; font-size: 13px; line-height: 1.55; font-weight: 600; }
+.rreq ul + .rreq-title { margin-top: 10px; }
+.rplan { display: flex; flex-direction: column; gap: 8px; }
+.rplan-row { background: var(--fill); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rplan-top { display: flex; align-items: center; gap: 8px; }
+.rplan-phase { font-size: 12px; font-weight: 800; color: var(--quiet); }
+.rplan-title { font-size: 14px; font-weight: 700; line-height: 1.4; }
+.rplan-meta { font-size: 12px; color: var(--quiet); line-height: 1.45; }
+.rplan-out { font-size: 12.5px; line-height: 1.5; }
+.rfoot { margin-top: 20px; font-size: 12px; color: var(--quiet); line-height: 1.5; }
+.copy-fallback { margin-top: 10px; min-height: 150px; font-size: 12.5px; line-height: 1.55; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 12px);
+  max-width: min(92vw, 440px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease-out, transform .18s ease-out;
+  z-index: 50;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <h1>중국 업체 개발 추진 툴</h1>
+    <p class="top-sub">자동차부품 조립 자동화라인 · 제작원가 절감 · 제작일정 단축 · 글로벌 A/S 인프라 활용</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="화면 전환">
+    <button type="button" class="tab" role="tab" id="tab-btn-compare" data-tab="compare" aria-controls="pane-compare" aria-selected="true">비교 분석</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-plan" data-tab="plan" aria-controls="pane-plan" aria-selected="false" tabindex="-1">추진플랜</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-report" data-tab="report" aria-controls="pane-report" aria-selected="false" tabindex="-1">추진보고 초안</button>
+  </nav>
+
+  <main class="panes">
+    <!-- 1. 비교 분석 -->
+    <section class="pane active" id="pane-compare" role="tabpanel" aria-labelledby="tab-btn-compare">
+      <section class="hero" id="heroCard" aria-label="가중점수 1위 추천"></section>
+
+      <section class="card">
+        <h2 class="card-title">가중점수 비교</h2>
+        <div id="chart"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">분야별 강점 요약</h2>
+        <div id="strengths"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">평가 항목 가중치</h2>
+          <button type="button" class="btn fill sm" id="resetWeights"><svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>기본값</button>
+        </div>
+        <div id="weights"></div>
+        <p class="hint" id="weightSum"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">후보 업체 비교 · 편집</h2>
+          <button type="button" class="btn fill sm" id="addSupplier"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>업체 추가</button>
+        </div>
+        <div id="supplierList" class="stack"></div>
+      </section>
+    </section>
+
+    <!-- 2. 추진플랜 -->
+    <section class="pane" id="pane-plan" role="tabpanel" aria-labelledby="tab-btn-plan">
+      <section class="card">
+        <div class="prog-head">
+          <div>
+            <h2 class="card-title tight">전체 추진 진행률</h2>
+            <p class="quiet small" id="planCounts">-</p>
+          </div>
+          <div class="prog-pct" id="planPct">0%</div>
+        </div>
+        <div class="prog-track" role="progressbar" aria-label="전체 추진 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="planBarWrap">
+          <div class="prog-fill" id="planBar"></div>
+        </div>
+      </section>
+
+      <div id="stepList" class="stack"></div>
+
+      <section class="card">
+        <button type="button" class="btn fill block" id="addStep"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>단계 추가</button>
+      </section>
+    </section>
+
+    <!-- 3. 추진보고 초안 -->
+    <section class="pane" id="pane-report" role="tabpanel" aria-labelledby="tab-btn-report">
+      <section class="card">
+        <h2 class="card-title">보고 기본 정보</h2>
+        <div class="stack-sm">
+          <label class="fld"><span class="fld-label">보고 제목</span><input class="inp" id="metaTitle" type="text" autocomplete="off"></label>
+          <label class="fld"><span class="fld-label">보고 일자</span><input class="inp" id="metaDate" type="date"></label>
+          <label class="fld"><span class="fld-label">대상 라인 / 프로젝트명</span><input class="inp" id="metaProject" type="text" autocomplete="off"></label>
+          <label class="fld"><span class="fld-label">경영진 의사결정 요청사항</span><textarea class="inp" id="metaRequest" rows="3"></textarea></label>
+          <label class="fld"><span class="fld-label">표준 결제조건 문구 (보고서에 반영)</span><textarea class="inp" id="metaPaymentTerms" rows="2"></textarea></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn key" id="copyBtn">보고서 텍스트 복사</button>
+          <a class="btn fill" id="mdBtn" href="#" download="중국_업체_개발_추진_보고_초안.md"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>마크다운(.md) 다운로드</a>
+        </div>
+        <textarea id="copyFallback" class="inp copy-fallback" rows="6" readonly hidden aria-label="복사용 보고서 텍스트"></textarea>
+        <p class="hint">‘보고서 텍스트 복사’를 누르면 보고서가 아래에 전체 텍스트로 표시됩니다. 길게 눌러 전체를 선택해 복사할 수 있습니다.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">보고서 초안</h2>
+          <span class="quiet small">비교 분석 · 추진플랜 입력값 자동 반영</span>
+        </div>
+        <div id="reportBody" class="rpt"></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==== LOGIC:START ==== */
+const CRITERIA = [
+  { id: 'cost', label: '제작원가 절감' },
+  { id: 'schedule', label: '제작일정 단축' },
+  { id: 'as', label: '글로벌 A/S 인프라' },
+  { id: 'existence', label: '실제 존속·실적' },
+  { id: 'tech', label: '기술·품질 구현력' }
+];
+const VERIFY_STATES = ['검증완료', '확인필요', '보류/주의'];
+const PLAN_STATES = ['예정', '진행중', '완료'];
+const REQUIRED_CONDITIONS = [
+  { id: 'entity', label: '중국 현지법인 보유' },
+  { id: 'autoExp', label: '자동차부품 자동화 경험' },
+  { id: 'engineers', label: '기구설계·전장/PLC 설계 및 셋팅 인원 보유' },
+  { id: 'payment', label: '결제조건 수용 (30/50/20)' }
+];
+const REQ_STATES = ['예', '미확인', '아니오'];
+const DEFAULT_PAYMENT_NOTE = '계약금 30% / 중도금 50% / 잔금 20%';
+const DEFAULT_WEIGHTS = { cost: 25, schedule: 20, as: 25, existence: 20, tech: 10 };
+const DEFAULT_META = {
+  title: '중국 업체 개발 추진 보고 (초안)',
+  project: '자동차부품 조립 자동화라인 — 가상 예시',
+  request: '1차 협력사 선정(가안) 승인 및 현지 실사 예산 집행 승인 요청\n계약 전 실제 존속·실적 검증 완료를 발주 조건으로 반영 요청',
+  paymentTerms: '계약금 30% (설계 및 도면 최종 확정) · 중도금 50% (검수완료 및 사내입고 후) · 잔금 20% (고객사 설치 승인 후)'
+};
+const COMMON_CHECKS = [
+  '사업자등록·영업허가 유효성 (현지 공식 조회로 원본 확인)',
+  '최근 3년 동종 자동화라인 납품 실적 (계약서·납품 확인서 원본)',
+  '실제 가동 라인·설비 보유 현황 (현지 실사 사진·영상 확보)',
+  '재무 상태·소송·분쟁 이력 (신용 조회 및 공개 기록 확인)'
+];
+const KEY = {
+  meta: function (k) { return 'meta.' + k; },
+  weight: function (id) { return 'weight.' + id; },
+  supplierIds: 'supplier.ids',
+  supplierField: function (id, f) { return 'supplier.' + id + '.' + f; },
+  supplierScore: function (id, c) { return 'supplier.' + id + '.score.' + c; },
+  supplierReq: function (id, r) { return 'supplier.' + id + '.req.' + r; },
+  planIds: 'plan.ids',
+  planField: function (id, f) { return 'plan.' + id + '.' + f; }
+};
+
+function defaultSuppliers() {
+  return [
+    {
+      id: 'a',
+      name: 'A사 (예시)',
+      costRate: 18,
+      leadWeeks: 14,
+      asNote: '동남아·유럽 1곳',
+      verify: '검증완료',
+      req: { entity: '예', autoExp: '예', engineers: '예', payment: '예' },
+      paymentNote: '계약금 30%(도면 확정) / 중도금 50%(검수·입고) / 잔금 20%(설치 승인)',
+      scores: { cost: 5, schedule: 4, as: 3, existence: 5, tech: 4 },
+      pros: '제작원가 절감 우수\n납기 양호\n존속·실적 확인 완료',
+      cons: '글로벌 A/S 거점이 동남아·유럽 1곳으로 제한적',
+      risk: '보유 거점 외 지역(북미 등)의 A/S 대응 방식(현지 파트너 위탁 여부) 확인 필요'
+    },
+    {
+      id: 'b',
+      name: 'B사 (예시)',
+      costRate: 12,
+      leadWeeks: 15,
+      asNote: '유럽·북미·아시아 직영',
+      verify: '확인필요',
+      req: { entity: '예', autoExp: '예', engineers: '예', payment: '아니오' },
+      paymentNote: '계약금 40% 요구 → 30/50/20 협상 중',
+      scores: { cost: 3, schedule: 3, as: 5, existence: 4, tech: 5 },
+      pros: '글로벌 A/S 네트워크 매우 우수(유럽·북미·아시아 직영)\n기술·품질 안정적',
+      cons: '원가 절감폭은 보통\n납기 단축 여력 제한적',
+      risk: '직영 A/S 거점의 실제 운영 주체·최근 대응 실적 증빙 확인 필요'
+    },
+    {
+      id: 'c',
+      name: 'C사 (예시)',
+      costRate: 27,
+      leadWeeks: 11,
+      asNote: '현지 대응 위주 · 해외 거점 미확인',
+      verify: '보류/주의',
+      req: { entity: '예', autoExp: '예', engineers: '미확인', payment: '미확인' },
+      paymentNote: '30/50/20 협의 필요',
+      scores: { cost: 5, schedule: 5, as: 2, existence: 1, tech: 3 },
+      pros: '제시 원가 최저\n납기 일정 공격적',
+      cons: '실제 가동 라인·최근 납품 실적 증빙 미확인',
+      risk: '실제 존속 유무(사업자·영업허가 유효성)와 최근 3년 납품 실적 원본 증빙 미확인 — 현지 실사 전 보류'
+    }
+  ];
+}
+
+function defaultPlan() {
+  return [
+    { id: 'p1', title: '목표 원가·표준 사양 및 글로벌 A/S 요구조건 정의', period: 'W1~W2', due: '', status: '예정', owner: '구매·기술 TF', output: '목표원가서 · 표준사양서 · 글로벌 A/S 요구조건서(SLA 기준)' },
+    { id: 'p2', title: '중국 후보 업체 롱리스트 발굴 및 1차 서류 스크리닝', period: 'W2~W4', due: '', status: '예정', owner: '구매팀', output: '후보 업체 롱리스트(10~15개사) · 서류 스크리닝 결과표 — 중국 현지법인 보유 · 자동차부품 자동화 경험 · 기구설계·전장/PLC 설계 및 셋팅 인원 보유 여부 체크' },
+    { id: 'p3', title: '실제 존속·납품 실적 검증 및 견적/제작일정 비교', period: 'W4~W6', due: '', status: '예정', owner: '구매팀·품질팀', output: '사업자·영업허가 유효성 확인서 · 최근 3년 납품 실적표 · 비교 견적서 · 결제조건(계약금 30% / 중도금 50% / 잔금 20%) 수용 확인서' },
+    { id: 'p4', title: '현지 실사 및 글로벌 A/S 인프라·대응 체계 검증', period: 'W6~W8', due: '', status: '예정', owner: '기술팀·품질팀', output: '현지 실사 보고서(가동 라인·설비 확인) · A/S 거점 실사 체크리스트' },
+    { id: 'p5', title: '최종 장단점 비교 보고 및 1차/2차 협력사 선정·계약', period: 'W8~W10', due: '', status: '예정', owner: '구매팀·경영진', output: '최종 비교 보고서 · 협력사 선정 의결서 · 기본계약서(초안): 결제 마일스톤 반영 — 계약금 30%(설계·도면 최종 확정) · 중도금 50%(검수완료·사내입고 후) · 잔금 20%(고객사 설치 승인 후)' },
+    { id: 'p6', title: '파일럿 라인 제작, FAT/SAT 검수 및 A/S 매뉴얼 이관', period: 'W10~W16', due: '', status: '예정', owner: '생산기술·품질팀', output: '파일럿 라인 · FAT/SAT 성적서 · A/S 매뉴얼 이관 확인서' }
+  ];
+}
+
+function clampWeight(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return 0;
+  return Math.max(0, Math.min(50, Math.round(n / 5) * 5));
+}
+function clampScore(v) {
+  if (v === null || v === undefined || v === '') return 3;
+  const n = Number(v);
+  if (!isFinite(n)) return 3;
+  return Math.min(5, Math.max(1, Math.round(n)));
+}
+function normalizeWeights(weights) {
+  const w = weights || {};
+  let sum = 0;
+  CRITERIA.forEach(function (c) {
+    const n = Number(w[c.id]);
+    sum += (isFinite(n) && n > 0) ? n : 0;
+  });
+  const normalized = {};
+  CRITERIA.forEach(function (c) {
+    const n = Number(w[c.id]);
+    const v = (isFinite(n) && n > 0) ? n : 0;
+    normalized[c.id] = sum > 0 ? (v / sum) * 100 : (100 / CRITERIA.length);
+  });
+  return { sum: sum, normalized: normalized };
+}
+function weightedTotal(scores, weights) {
+  const sc = scores || {};
+  const norm = normalizeWeights(weights).normalized;
+  let total = 0;
+  CRITERIA.forEach(function (c) {
+    total += (norm[c.id] / 100) * clampScore(sc[c.id]);
+  });
+  return total;
+}
+function rankSuppliers(suppliers, weights) {
+  const list = (suppliers || []).map(function (s) {
+    return Object.assign({}, s, { total: weightedTotal(s.scores || {}, weights) });
+  });
+  list.sort(function (a, b) { return b.total - a.total; });
+  return list.map(function (s, i) { return Object.assign({}, s, { rank: i + 1 }); });
+}
+function categoryLeaders(suppliers) {
+  const out = {};
+  CRITERIA.forEach(function (c) {
+    let best = 0;
+    const leaders = [];
+    (suppliers || []).forEach(function (s) {
+      const sc = clampScore(s.scores && s.scores[c.id]);
+      if (sc > best) { best = sc; leaders.length = 0; leaders.push({ id: s.id, name: s.name }); }
+      else if (sc === best && sc > 0) { leaders.push({ id: s.id, name: s.name }); }
+    });
+    out[c.id] = { score: leaders.length ? best : 0, leaders: leaders };
+  });
+  return out;
+}
+function planProgress(steps) {
+  const list = steps || [];
+  let done = 0, doing = 0, todo = 0, acc = 0;
+  list.forEach(function (s) {
+    if (s.status === '완료') { done += 1; acc += 1; }
+    else if (s.status === '진행중') { doing += 1; acc += 0.5; }
+    else { todo += 1; }
+  });
+  return { pct: list.length ? Math.round((acc / list.length) * 100) : 0, done: done, doing: doing, todo: todo, total: list.length };
+}
+function splitLines(text) {
+  return String(text === null || text === undefined ? '' : text)
+    .split(/\r?\n/)
+    .map(function (s) { return s.trim(); })
+    .filter(function (s) { return s.length > 0; });
+}
+function parseNum(v) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim().replace(/,/g, '');
+  if (s === '') return null;
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+function trimNum(n) { return String(Math.round(n * 10) / 10); }
+function fmtNum(v, unit) {
+  const n = parseNum(v);
+  return n === null ? '-' : trimNum(n) + unit;
+}
+function fmtPctValue(n) {
+  const v = Math.round(n * 10) / 10;
+  return (Math.floor(v) === v ? String(v) : v.toFixed(1)) + '%';
+}
+function verifyTone(v) {
+  if (v === '검증완료') return 'ok';
+  if (v === '확인필요') return 'warn';
+  if (v === '보류/주의') return 'bad';
+  return 'neutral';
+}
+function statusTone(v) {
+  if (v === '완료') return 'ok';
+  if (v === '진행중') return 'active';
+  return 'neutral';
+}
+function reqState(v) {
+  return REQ_STATES.indexOf(v) !== -1 ? v : '미확인';
+}
+function reqTone(met) {
+  if (met >= REQUIRED_CONDITIONS.length) return 'ok';
+  if (met >= 2) return 'warn';
+  return 'bad';
+}
+function paymentStateLabel(state) {
+  if (state === '예') return '수용';
+  if (state === '아니오') return '미수용';
+  return '미확인';
+}
+function requirementStatus(sup) {
+  const req = (sup && sup.req) || {};
+  const items = REQUIRED_CONDITIONS.map(function (c) {
+    const state = reqState(req[c.id]);
+    return { id: c.id, label: c.label, state: state, met: state === '예' };
+  });
+  const met = items.filter(function (x) { return x.met; }).length;
+  return {
+    met: met,
+    total: REQUIRED_CONDITIONS.length,
+    items: items,
+    unmet: items.filter(function (x) { return !x.met; }),
+    allMet: met === REQUIRED_CONDITIONS.length,
+    tone: reqTone(met),
+    paymentState: reqState(req.payment)
+  };
+}
+function reqBadgeText(info) {
+  return '필수 ' + info.met + '/' + info.total;
+}
+function unmetConditionText(unmet, paymentNote) {
+  return (unmet || []).map(function (u) {
+    if (u.id === 'payment') {
+      const note = String(paymentNote || '').trim();
+      return u.label + ': ' + u.state + (note ? ' — ' + note : '');
+    }
+    return u.label + ': ' + u.state;
+  }).join(' · ');
+}
+
+/* --- storage layer (one localStorage key per item) --- */
+function createStore(ls) {
+  return {
+    get: function (key, fallback) {
+      try {
+        const v = ls.getItem(key);
+        return (v === null || v === undefined) ? fallback : v;
+      } catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { ls.setItem(key, String(value)); return true; } catch (e) { return false; }
+    },
+    remove: function (key) {
+      try { ls.removeItem(key); return true; } catch (e) { return false; }
+    }
+  };
+}
+function loadSupplierFromStore(store, id, def) {
+  const d = def || {
+    name: '새 업체', costRate: '', leadWeeks: '', asNote: '', verify: '확인필요',
+    req: { entity: '미확인', autoExp: '미확인', engineers: '미확인', payment: '미확인' },
+    paymentNote: DEFAULT_PAYMENT_NOTE,
+    scores: { cost: 3, schedule: 3, as: 3, existence: 3, tech: 3 }, pros: '', cons: '', risk: ''
+  };
+  let verify = store.get(KEY.supplierField(id, 'verify'), d.verify);
+  if (VERIFY_STATES.indexOf(verify) === -1) verify = '확인필요';
+  const dreq = d.req || {};
+  const req = {};
+  REQUIRED_CONDITIONS.forEach(function (c) {
+    req[c.id] = reqState(store.get(KEY.supplierReq(id, c.id), dreq[c.id]));
+  });
+  const scores = {};
+  CRITERIA.forEach(function (c) {
+    scores[c.id] = clampScore(store.get(KEY.supplierScore(id, c.id), d.scores[c.id]));
+  });
+  return {
+    id: id,
+    name: store.get(KEY.supplierField(id, 'name'), d.name),
+    costRate: store.get(KEY.supplierField(id, 'costRate'), String(d.costRate)),
+    leadWeeks: store.get(KEY.supplierField(id, 'leadWeeks'), String(d.leadWeeks)),
+    asNote: store.get(KEY.supplierField(id, 'asNote'), d.asNote),
+    verify: verify,
+    req: req,
+    paymentNote: store.get(KEY.supplierField(id, 'paymentNote'), d.paymentNote === undefined ? '' : d.paymentNote),
+    scores: scores,
+    pros: store.get(KEY.supplierField(id, 'pros'), d.pros),
+    cons: store.get(KEY.supplierField(id, 'cons'), d.cons),
+    risk: store.get(KEY.supplierField(id, 'risk'), d.risk)
+  };
+}
+function loadSuppliersFromStore(store, defaults) {
+  const defs = defaults || defaultSuppliers();
+  const defMap = {};
+  defs.forEach(function (s) { defMap[s.id] = s; });
+  let ids = null;
+  const raw = store.get(KEY.supplierIds, null);
+  if (raw !== null && raw !== undefined) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        ids = [];
+        parsed.forEach(function (x) { if (typeof x === 'string' && ids.indexOf(x) === -1) ids.push(x); });
+      }
+    } catch (e) { ids = null; }
+  }
+  if (ids === null) ids = defs.map(function (s) { return s.id; });
+  const suppliers = {};
+  ids.forEach(function (id) { suppliers[id] = loadSupplierFromStore(store, id, defMap[id] || null); });
+  return { ids: ids, suppliers: suppliers };
+}
+function loadPlanFromStore(store, defaults) {
+  const defs = defaults || defaultPlan();
+  const defMap = {};
+  defs.forEach(function (s) { defMap[s.id] = s; });
+  let ids = null;
+  const raw = store.get(KEY.planIds, null);
+  if (raw !== null && raw !== undefined) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        ids = [];
+        parsed.forEach(function (x) { if (typeof x === 'string' && ids.indexOf(x) === -1) ids.push(x); });
+      }
+    } catch (e) { ids = null; }
+  }
+  if (ids === null) ids = defs.map(function (s) { return s.id; });
+  const steps = {};
+  ids.forEach(function (id) {
+    const d = defMap[id] || { title: '새 단계', period: '', due: '', status: '예정', owner: '', output: '' };
+    let status = store.get(KEY.planField(id, 'status'), d.status);
+    if (PLAN_STATES.indexOf(status) === -1) status = '예정';
+    steps[id] = {
+      id: id,
+      title: store.get(KEY.planField(id, 'title'), d.title),
+      period: store.get(KEY.planField(id, 'period'), d.period),
+      due: store.get(KEY.planField(id, 'due'), d.due),
+      status: status,
+      owner: store.get(KEY.planField(id, 'owner'), d.owner),
+      output: store.get(KEY.planField(id, 'output'), d.output)
+    };
+  });
+  return { ids: ids, steps: steps };
+}
+function saveSupplierField(store, id, field, value) { store.set(KEY.supplierField(id, field), value); }
+function saveSupplierScore(store, id, crit, value) { store.set(KEY.supplierScore(id, crit), value); }
+function saveSupplierReq(store, id, reqId, value) { store.set(KEY.supplierReq(id, reqId), value); }
+function saveSupplierIds(store, ids) { store.set(KEY.supplierIds, JSON.stringify(ids)); }
+function savePlanIds(store, ids) { store.set(KEY.planIds, JSON.stringify(ids)); }
+function saveStepField(store, id, field, value) { store.set(KEY.planField(id, field), value); }
+
+/* --- report model + markdown --- */
+function buildReportModel(data) {
+  const meta = data.meta || {};
+  const weights = data.weights || {};
+  const suppliers = (data.suppliers || []).map(function (s) {
+    return Object.assign({}, s, { scores: Object.assign({}, s.scores || {}), req: Object.assign({}, s.req || {}) });
+  });
+  const steps = data.steps || [];
+  const norm = normalizeWeights(weights).normalized;
+  const ranked = rankSuppliers(suppliers, weights);
+  const paymentTerms = String(meta.paymentTerms || '').trim() || DEFAULT_META.paymentTerms;
+
+  const verifyCounts = { '검증완료': 0, '확인필요': 0, '보류/주의': 0 };
+  suppliers.forEach(function (s) {
+    const v = VERIFY_STATES.indexOf(s.verify) !== -1 ? s.verify : '확인필요';
+    verifyCounts[v] += 1;
+  });
+
+  const progress = planProgress(steps);
+
+  let top = null;
+  if (ranked.length) {
+    const tied = ranked.filter(function (r) { return Math.abs(r.total - ranked[0].total) < 0.005; });
+    const strong = CRITERIA.map(function (c) {
+      const score = clampScore(ranked[0].scores[c.id]);
+      return { id: c.id, label: c.label, score: score, contribution: (norm[c.id] / 100) * score };
+    }).sort(function (a, b) { return b.contribution - a.contribution; }).slice(0, 2);
+    const tiedReq = tied.map(function (t) {
+      return { name: t.name, info: requirementStatus(t), paymentNote: String(t.paymentNote || '').trim() };
+    });
+    const worstReq = tiedReq.reduce(function (a, b) { return b.info.met < a.info.met ? b : a; });
+    top = {
+      name: tied.map(function (t) { return t.name; }).join(' · '),
+      names: tied.map(function (t) { return t.name; }),
+      total: ranked[0].total,
+      tied: tied.length > 1,
+      verify: ranked[0].verify,
+      unverified: tied.filter(function (t) { return t.verify !== '검증완료'; }).map(function (t) { return { name: t.name, verify: t.verify }; }),
+      reqName: worstReq.name,
+      reqMet: worstReq.info.met,
+      reqTotal: worstReq.info.total,
+      reqTone: worstReq.info.tone,
+      reqAllMet: tiedReq.every(function (x) { return x.info.allMet; }),
+      reqUnmet: worstReq.info.unmet,
+      reqUnmetText: unmetConditionText(worstReq.info.unmet, worstReq.paymentNote),
+      strong: strong
+    };
+  }
+
+  let maxCost = null, maxCostNames = [];
+  suppliers.forEach(function (s) {
+    const v = parseNum(s.costRate);
+    if (v === null) return;
+    if (maxCost === null || v > maxCost) { maxCost = v; maxCostNames = [s.name]; }
+    else if (v === maxCost) maxCostNames.push(s.name);
+  });
+  let minLead = null, minLeadNames = [];
+  suppliers.forEach(function (s) {
+    const v = parseNum(s.leadWeeks);
+    if (v === null) return;
+    if (minLead === null || v < minLead) { minLead = v; minLeadNames = [s.name]; }
+    else if (v === minLead) minLeadNames.push(s.name);
+  });
+  let asBest = null;
+  suppliers.forEach(function (s) {
+    const sc = clampScore(s.scores.as);
+    if (!asBest || sc > asBest.score) asBest = { name: s.name, score: sc, note: String(s.asNote || '').trim() };
+  });
+
+  const goals = [
+    { label: '제작원가 절감', detail: maxCost === null ? '중국 업체 개발을 통한 제작원가 절감' : '후보 업체 제시 원가 절감률 최대 ' + trimNum(maxCost) + '% (' + maxCostNames.join(' · ') + ')' },
+    { label: '제작일정 단축', detail: minLead === null ? '중국 업체 제작 역량 활용으로 제작일정 단축' : '후보 업체 최단 예상 납기 ' + trimNum(minLead) + '주 (' + minLeadNames.join(' · ') + ')' },
+    { label: '글로벌 A/S 인프라 활용', detail: asBest ? '글로벌 A/S 최고 평가 ' + asBest.name + ' (' + asBest.score + '점)' + (asBest.note ? ' — ' + asBest.note : '') : '중국 업체가 보유한 글로벌 A/S 인프라 활용' }
+  ];
+
+  const rows = ranked.map(function (r) {
+    const cr = parseNum(r.costRate);
+    const lw = parseNum(r.leadWeeks);
+    const info = requirementStatus(r);
+    const pNote = String(r.paymentNote || '').trim();
+    return {
+      rank: r.rank,
+      name: r.name,
+      total: r.total,
+      costRate: cr === null ? '-' : trimNum(cr) + '%',
+      leadWeeks: lw === null ? '-' : trimNum(lw) + '주',
+      asNote: String(r.asNote || '').trim() || '-',
+      verify: VERIFY_STATES.indexOf(r.verify) !== -1 ? r.verify : '확인필요',
+      reqMet: info.met,
+      reqTotal: info.total,
+      reqTone: info.tone,
+      reqItems: info.items,
+      reqUnmet: info.unmet,
+      reqUnmetText: unmetConditionText(info.unmet, pNote),
+      reqDetailText: info.allMet ? '4개 항목 모두 충족' : '미충족 — ' + unmetConditionText(info.unmet, ''),
+      paymentState: info.paymentState,
+      paymentLabel: paymentStateLabel(info.paymentState),
+      paymentNote: pNote,
+      paymentCell: paymentStateLabel(info.paymentState) + (pNote ? ' — ' + pNote : ''),
+      pros: splitLines(r.pros),
+      cons: splitLines(r.cons)
+    };
+  });
+
+  const reqChecks = ranked.filter(function (r) {
+    return requirementStatus(r).met < REQUIRED_CONDITIONS.length;
+  }).map(function (r) {
+    const info = requirementStatus(r);
+    const pNote = String(r.paymentNote || '').trim();
+    return {
+      name: r.name,
+      met: info.met,
+      total: info.total,
+      tone: info.tone,
+      unmet: info.unmet,
+      paymentState: info.paymentState,
+      paymentUnmet: info.paymentState !== '예',
+      paymentNote: pNote,
+      text: unmetConditionText(info.unmet, pNote)
+    };
+  });
+  const reqComplete = ranked.filter(function (r) { return requirementStatus(r).allMet; }).map(function (r) { return r.name; });
+  const reqIncomplete = reqChecks.map(function (c) { return c.name; });
+
+  const checks = ranked.filter(function (r) {
+    return r.verify !== '검증완료' || clampScore(r.scores.existence) <= 3;
+  }).map(function (r) {
+    return {
+      name: r.name,
+      verify: VERIFY_STATES.indexOf(r.verify) !== -1 ? r.verify : '확인필요',
+      existence: clampScore(r.scores.existence),
+      risk: String(r.risk || '').trim() || '실제 존속 유무·최근 납품 실적 증빙 확인 필요'
+    };
+  });
+
+  const planRows = steps.map(function (s, i) {
+    return {
+      phase: 'Phase ' + (i + 1),
+      title: String(s.title || '').trim() || '(단계명 없음)',
+      period: String(s.period || '').trim() || '-',
+      due: String(s.due || '').trim(),
+      status: PLAN_STATES.indexOf(s.status) !== -1 ? s.status : '예정',
+      owner: String(s.owner || '').trim() || '-',
+      output: String(s.output || '').trim() || '-'
+    };
+  });
+
+  const risks = [];
+  checks.forEach(function (c) {
+    risks.push(c.name + ' [' + c.verify + '] — ' + c.risk + ' → 대응: 사업자·영업허가 원본과 최근 3년 납품 실적 증빙을 요청하고, 현지 실사로 실제 가동 라인·설비를 직접 확인');
+  });
+  const lowExistence = ranked.filter(function (r) { return clampScore(r.scores.existence) <= 2; });
+  if (lowExistence.length) {
+    risks.push('실제 존속·실적 평가가 낮은 업체(' + lowExistence.map(function (r) { return r.name; }).join(' · ') + ')는 현지 실사 완료 전까지 파일럿 라인 발주 보류');
+  }
+  if (top && top.unverified.length) {
+    risks.push('가중점수 1위 ' + top.name + '의 검증 상태가 \'' + top.unverified[0].verify + '\'이므로, 계약 전 검증 완료를 선행 조건으로 설정');
+  }
+  reqChecks.forEach(function (c) {
+    const others = c.unmet.filter(function (u) { return u.id !== 'payment'; });
+    if (others.length) {
+      risks.push(c.name + ' 필수 조건 미충족(' + c.met + '/' + c.total + ') — ' +
+        others.map(function (u) { return u.label + '(' + u.state + ')'; }).join(' · ') +
+        ' → 대응: 중국 현지법인·자동차부품 자동화 경험·기구설계·전장/PLC 인원 보유 증빙을 계약 전 원본으로 확인');
+    }
+    if (c.paymentUnmet) {
+      risks.push(c.name + (c.paymentState === '아니오' ? ' 결제조건 미수용(아니오)' : ' 결제조건 확인 필요(미확인)') + (c.paymentNote ? ' — ' + c.paymentNote : '') +
+        ' → 대응: 표준 결제조건(계약금 30% 도면 확정 / 중도금 50% 검수·입고 / 잔금 20% 설치 승인) 수용 확답을 받고, 미수용 시 후순위 조정');
+    }
+  });
+  if (top && !top.reqAllMet) {
+    risks.push('가중점수 1위 ' + top.reqName + '의 필수 조건 충족도는 ' + top.reqMet + '/' + top.reqTotal + '입니다 — 미충족: ' +
+      top.reqUnmetText + ' → 선정 전 해소 또는 차순위 업체 검토 필요');
+  }
+  risks.push('환율·원자재·물류비 변동에 따른 원가 상승 → 계약 시 원가 연동 조항과 상한선(Cap) 명시');
+  risks.push('제작 일정 지연 → 단계별 마일스톤과 지연 페널티(LD) 조항 반영, 주간 진척 보고');
+  risks.push('글로벌 A/S 거점의 실제 대응 지연 → 계약서에 응답 시간(SLA)·현장 출동 기한·미이행 페널티 명시');
+  if (suppliers.length >= 2) risks.push('단일 업체 의존 리스크 → 1차/2차 협력사 이원화 및 2차 업체 예비 견적 유지');
+  if (suppliers.length === 0) risks.push('검토 중인 후보 업체가 없습니다. 비교 분석 탭에서 후보 업체를 추가한 뒤 다시 보고하세요');
+
+  let requests = splitLines(meta.request);
+  if (!requests.length) requests = ['별도 의사결정 요청사항 없음'];
+
+  return {
+    title: String(meta.title || '').trim() || DEFAULT_META.title,
+    date: String(meta.date || '').trim(),
+    project: String(meta.project || '').trim(),
+    paymentTerms: paymentTerms,
+    requirements: {
+      conditions: REQUIRED_CONDITIONS.map(function (c) { return c.label; }),
+      paymentTerms: paymentTerms
+    },
+    goals: goals,
+    summary: { supplierCount: suppliers.length, verifyCounts: verifyCounts, progress: progress, top: top, reqComplete: reqComplete, reqIncomplete: reqIncomplete },
+    rows: rows,
+    checks: checks,
+    reqChecks: reqChecks,
+    checklist: COMMON_CHECKS.slice(),
+    planRows: planRows,
+    risks: risks,
+    requests: requests
+  };
+}
+
+function mdCell(s) {
+  const t = String(s === null || s === undefined ? '' : s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+  return t || '-';
+}
+function buildMarkdown(m) {
+  const L = [];
+  const vc = m.summary.verifyCounts;
+  const pg = m.summary.progress;
+  const top = m.summary.top;
+
+  L.push('# ' + m.title);
+  L.push('');
+  if (m.date) L.push('- 보고일: ' + m.date);
+  if (m.project) L.push('- 대상: ' + m.project);
+  if (m.date || m.project) L.push('');
+
+  L.push('## 1. 추진 목적 — 3대 핵심 목표');
+  L.push('');
+  m.goals.forEach(function (g, i) { L.push((i + 1) + '. **' + g.label + '** — ' + g.detail); });
+  L.push('');
+
+  L.push('## 2. 필수 선정 조건 & 표준 결제조건');
+  L.push('');
+  L.push('**필수 선정 조건 (4개 항목 모두 충족 필요)**');
+  m.requirements.conditions.forEach(function (c) { L.push('- ' + c); });
+  L.push('');
+  L.push('**표준 결제조건**');
+  L.push('- ' + m.requirements.paymentTerms);
+  L.push('');
+
+  L.push('## 3. 핵심 현황 요약');
+  L.push('');
+  L.push('- 검토 업체 수: ' + m.summary.supplierCount + '개사');
+  L.push('- 검증 상태: 검증완료 ' + vc['검증완료'] + ' · 확인필요 ' + vc['확인필요'] + ' · 보류/주의 ' + vc['보류/주의']);
+  if (m.summary.reqComplete.length) L.push('- 필수 조건 4/4 충족: ' + m.summary.reqComplete.join(' · '));
+  if (m.summary.reqIncomplete.length) L.push('- 필수 조건 미충족: ' + m.summary.reqIncomplete.join(' · '));
+  L.push('- 추진플랜 진행률: ' + pg.pct + '% (완료 ' + pg.done + ' · 진행중 ' + pg.doing + ' · 예정 ' + pg.todo + ', 전체 ' + pg.total + '단계)');
+  if (top) {
+    L.push('- 가중점수 ' + (top.tied ? '공동 ' : '') + '1위 추천: ' + top.name + ' — ' + top.total.toFixed(2) + ' / 5.00');
+    L.push('- 1위 추천 강점 항목: ' + top.strong.map(function (s) { return s.label + '(' + s.score + '점)'; }).join(' · '));
+    if (!top.reqAllMet) L.push('- ※ 1위 추천 업체(' + top.reqName + ')의 필수 조건 충족도는 ' + top.reqMet + '/' + top.reqTotal + '입니다 — 미충족: ' + top.reqUnmetText);
+    if (top.unverified.length) L.push('- ※ 1위 추천 업체의 검증 상태가 \'' + top.unverified[0].verify + '\'이므로 계약 전 실제 존속·실적 확인이 필요합니다.');
+  } else {
+    L.push('- 가중점수 1위 추천: 없음 (등록된 후보 업체 없음)');
+  }
+  L.push('');
+
+  L.push('## 4. 업체별 장단점 및 비교 요약표');
+  L.push('');
+  if (m.rows.length) {
+    L.push('| 순위 | 업체 | 원가 절감률 | 예상 납기 | 글로벌 A/S | 필수조건 | 결제조건 | 검증 상태 | 가중점수 | 핵심 장점 | 핵심 단점 |');
+    L.push('|:---:|:---|:---:|:---:|:---|:---:|:---|:---:|:---:|:---|:---|');
+    m.rows.forEach(function (r) {
+      L.push('| ' + [r.rank + '위', mdCell(r.name), mdCell(r.costRate), mdCell(r.leadWeeks), mdCell(r.asNote), mdCell(r.reqMet + '/' + r.reqTotal), mdCell(r.paymentCell), mdCell(r.verify), r.total.toFixed(2), mdCell(r.pros.join(' · ')), mdCell(r.cons.join(' · '))].join(' | ') + ' |');
+    });
+  } else {
+    L.push('검토 중인 업체가 없습니다.');
+  }
+  L.push('');
+
+  L.push('## 5. 핵심 검증 포인트 (실제 존속 유무 · 실제 실적)');
+  L.push('');
+  if (m.checks.length) {
+    m.checks.forEach(function (c) {
+      L.push('- **' + c.name + '** [' + c.verify + '] (실제 존속·실적 ' + c.existence + '/5): ' + c.risk);
+    });
+  } else {
+    L.push('- 모든 후보 업체가 검증완료 상태입니다. 계약 전 아래 공통 확인 항목은 원본으로 재확인합니다.');
+  }
+  L.push('');
+  L.push('### 필수 조건 미충족 · 결제조건 미수용 업체');
+  L.push('');
+  if (m.reqChecks.length) {
+    m.reqChecks.forEach(function (c) {
+      L.push('- **' + c.name + '** (필수 ' + c.met + '/' + c.total + '): ' + c.text);
+    });
+  } else if (m.rows.length) {
+    L.push('- 모든 후보 업체가 필수 조건 4/4를 충족했습니다.');
+  } else {
+    L.push('- 검토 중인 업체가 없습니다.');
+  }
+  L.push('- 공통 확인 항목');
+  m.checklist.forEach(function (c) { L.push('  - [ ] ' + c); });
+  L.push('');
+
+  L.push('## 6. 추진 마스터플랜 요약');
+  L.push('');
+  if (m.planRows.length) {
+    L.push('| 단계 | 내용 | 일정 | 목표일 | 상태 | 담당 | 핵심 산출물 |');
+    L.push('|:---:|:---|:---:|:---:|:---:|:---|:---|');
+    m.planRows.forEach(function (p) {
+      L.push('| ' + [p.phase, mdCell(p.title), mdCell(p.period), mdCell(p.due), mdCell(p.status), mdCell(p.owner), mdCell(p.output)].join(' | ') + ' |');
+    });
+  } else {
+    L.push('등록된 추진 단계가 없습니다.');
+  }
+  L.push('');
+
+  L.push('## 7. 리스크 및 대응 방안 / 의사결정 요청사항');
+  L.push('');
+  L.push('### 리스크 및 대응 방안');
+  m.risks.forEach(function (r) { L.push('- ' + r); });
+  L.push('');
+  L.push('### 경영진 의사결정 요청사항');
+  m.requests.forEach(function (r) { L.push('- ' + r); });
+  L.push('');
+  L.push('---');
+  L.push('※ 본 보고서는 ‘중국 업체 개발 추진 툴’ 입력값으로 자동 생성된 초안입니다.');
+  return L.join('\n');
+}
+/* ==== LOGIC:END ==== */
+
+/* ==== APP ==== */
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function getLocalStorage() {
+  try { return window.localStorage; } catch (e) { return null; }
+}
+function getSessionStorage() {
+  try { return window.sessionStorage; } catch (e) { return null; }
+}
+const store = createStore(getLocalStorage() || { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} });
+const sessionStore = getSessionStorage();
+function sessionGet(k, d) {
+  try { if (!sessionStore) return d; const v = sessionStore.getItem(k); return v === null ? d : v; } catch (e) { return d; }
+}
+function sessionSet(k, v) {
+  try { if (sessionStore) sessionStore.setItem(k, v); } catch (e) {}
+}
+
+function todayStr() {
+  const d = new Date();
+  const p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+const state = {
+  meta: {
+    title: store.get(KEY.meta('title'), DEFAULT_META.title),
+    date: store.get(KEY.meta('date'), todayStr()),
+    project: store.get(KEY.meta('project'), DEFAULT_META.project),
+    request: store.get(KEY.meta('request'), DEFAULT_META.request),
+    paymentTerms: store.get(KEY.meta('paymentTerms'), DEFAULT_META.paymentTerms)
+  },
+  weights: {},
+  supplierIds: [],
+  suppliers: {},
+  planIds: [],
+  steps: {}
+};
+CRITERIA.forEach(function (c) {
+  state.weights[c.id] = clampWeight(store.get(KEY.weight(c.id), DEFAULT_WEIGHTS[c.id]));
+});
+(function loadAll() {
+  const s = loadSuppliersFromStore(store);
+  state.supplierIds = s.ids;
+  state.suppliers = s.suppliers;
+  const p = loadPlanFromStore(store);
+  state.planIds = p.ids;
+  state.steps = p.steps;
+})();
+
+function collectState() {
+  const suppliers = [];
+  state.supplierIds.forEach(function (id) {
+    const s = state.suppliers[id];
+    if (!s) return;
+    suppliers.push({
+      id: s.id, name: s.name, costRate: s.costRate, leadWeeks: s.leadWeeks, asNote: s.asNote,
+      verify: s.verify,
+      req: { entity: reqState(s.req && s.req.entity), autoExp: reqState(s.req && s.req.autoExp), engineers: reqState(s.req && s.req.engineers), payment: reqState(s.req && s.req.payment) },
+      paymentNote: s.paymentNote,
+      scores: { cost: s.scores.cost, schedule: s.scores.schedule, as: s.scores.as, existence: s.scores.existence, tech: s.scores.tech },
+      pros: s.pros, cons: s.cons, risk: s.risk
+    });
+  });
+  const steps = [];
+  state.planIds.forEach(function (id, i) {
+    const s = state.steps[id];
+    if (!s) return;
+    steps.push({ id: s.id, phase: i + 1, title: s.title, period: s.period, due: s.due, status: s.status, owner: s.owner, output: s.output });
+  });
+  return {
+    meta: { title: state.meta.title, date: state.meta.date, project: state.meta.project, request: state.meta.request, paymentTerms: state.meta.paymentTerms },
+    weights: { cost: state.weights.cost, schedule: state.weights.schedule, as: state.weights.as, existence: state.weights.existence, tech: state.weights.tech },
+    suppliers: suppliers,
+    steps: steps
+  };
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2800);
+}
+
+/* ---------- Tabs ---------- */
+const TABS = ['compare', 'plan', 'report'];
+function switchTab(tab, focus) {
+  if (TABS.indexOf(tab) === -1) tab = 'compare';
+  TABS.forEach(function (t) {
+    const pane = document.getElementById('pane-' + t);
+    const btn = document.getElementById('tab-btn-' + t);
+    if (pane) pane.classList.toggle('active', t === tab);
+    if (btn) {
+      btn.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      btn.tabIndex = t === tab ? 0 : -1;
+      if (focus && t === tab) btn.focus();
+    }
+  });
+  sessionSet('ui.tab', tab);
+}
+
+/* ---------- Weights ---------- */
+const weightsEl = document.getElementById('weights');
+function renderWeights() {
+  if (!weightsEl.dataset.built) {
+    weightsEl.innerHTML = CRITERIA.map(function (c) {
+      return '<div class="wrow">' +
+        '<div class="wrow-head"><span class="wlabel">' + esc(c.label) + '</span><span class="wval" data-wval="' + c.id + '">0%</span></div>' +
+        '<div class="wctrl">' +
+        '<button type="button" class="stepbtn" data-wact="dec" data-wcrit="' + c.id + '" aria-label="' + esc(c.label) + ' 가중치 줄이기"><svg class="glyph" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>' +
+        '<input type="range" class="wrange" min="0" max="50" step="5" data-wcrit="' + c.id + '" aria-label="' + esc(c.label) + ' 가중치">' +
+        '<button type="button" class="stepbtn" data-wact="inc" data-wcrit="' + c.id + '" aria-label="' + esc(c.label) + ' 가중치 늘리기"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg></button>' +
+        '</div></div>';
+    }).join('');
+    weightsEl.dataset.built = '1';
+  }
+  const info = normalizeWeights(state.weights);
+  CRITERIA.forEach(function (c) {
+    const valEl = weightsEl.querySelector('[data-wval="' + c.id + '"]');
+    if (valEl) valEl.textContent = fmtPctValue(info.normalized[c.id]);
+    const rng = weightsEl.querySelector('input[data-wcrit="' + c.id + '"]');
+    if (rng) {
+      rng.value = state.weights[c.id];
+      rng.style.setProperty('--p', ((Number(state.weights[c.id]) || 0) / 50 * 100) + '%');
+    }
+  });
+  const sumEl = document.getElementById('weightSum');
+  if (sumEl) {
+    if (info.sum === 100) sumEl.textContent = '가중치 합계 100%';
+    else if (info.sum === 0) sumEl.textContent = '가중치 합계 0% → 모든 항목을 균등(20%)으로 계산합니다';
+    else sumEl.textContent = '가중치 합계 ' + info.sum + '% → 100%로 자동 정규화하여 반영합니다';
+  }
+}
+weightsEl.addEventListener('input', function (e) {
+  const crit = e.target && e.target.dataset ? e.target.dataset.wcrit : null;
+  if (!crit || e.target.type !== 'range') return;
+  state.weights[crit] = clampWeight(e.target.value);
+  store.set(KEY.weight(crit), state.weights[crit]);
+  renderWeights();
+  renderCompare();
+  renderReport();
+});
+weightsEl.addEventListener('click', function (e) {
+  const btn = e.target.closest ? e.target.closest('button[data-wact]') : null;
+  if (!btn) return;
+  const crit = btn.dataset.wcrit;
+  const delta = btn.dataset.wact === 'inc' ? 5 : -5;
+  state.weights[crit] = clampWeight((Number(state.weights[crit]) || 0) + delta);
+  store.set(KEY.weight(crit), state.weights[crit]);
+  renderWeights();
+  renderCompare();
+  renderReport();
+});
+document.getElementById('resetWeights').addEventListener('click', function () {
+  CRITERIA.forEach(function (c) {
+    state.weights[c.id] = DEFAULT_WEIGHTS[c.id];
+    store.set(KEY.weight(c.id), DEFAULT_WEIGHTS[c.id]);
+  });
+  renderWeights();
+  renderCompare();
+  renderReport();
+  toast('가중치를 기본값(25 · 20 · 25 · 20 · 10%)으로 되돌렸습니다');
+});
+
+/* ---------- Suppliers ---------- */
+const listEl = document.getElementById('supplierList');
+
+function supplierCardHTML(sup) {
+  const scoreRows = CRITERIA.map(function (c) {
+    const btns = [1, 2, 3, 4, 5].map(function (v) {
+      return '<button type="button" role="radio" aria-checked="false" data-action="score" data-crit="' + c.id + '" data-value="' + v + '">' + v + '</button>';
+    }).join('');
+    return '<div class="score-row">' +
+      '<div class="score-head"><span class="score-label">' + esc(c.label) + '</span><span class="quiet small" data-weight-label="' + c.id + '">가중 0%</span></div>' +
+      '<div class="scores" role="radiogroup" aria-label="' + esc(c.label) + ' 점수">' + btns + '</div>' +
+      '</div>';
+  }).join('');
+  const verifyBtns = VERIFY_STATES.map(function (v) {
+    return '<button type="button" role="radio" aria-checked="false" data-action="verify" data-value="' + esc(v) + '">' + esc(v) + '</button>';
+  }).join('');
+  const reqRows = REQUIRED_CONDITIONS.map(function (c) {
+    const state = reqState(sup.req && sup.req[c.id]);
+    const btns = REQ_STATES.map(function (v) {
+      return '<button type="button" role="radio" aria-checked="' + (v === state ? 'true' : 'false') + '" data-action="req" data-req="' + c.id + '" data-value="' + esc(v) + '">' + esc(v) + '</button>';
+    }).join('');
+    return '<div class="req-row">' +
+      '<span class="req-label">' + esc(c.label) + '</span>' +
+      '<div class="seg req" role="radiogroup" aria-label="' + esc(c.label) + '">' + btns + '</div>' +
+    '</div>';
+  }).join('');
+  return '<article class="sup" data-id="' + esc(sup.id) + '">' +
+    '<div class="sup-top">' +
+      '<div class="sup-info">' +
+        '<div class="sup-line1"><span class="rank-tag" data-role="rank">-</span><span class="sup-name" data-role="name">' + esc(sup.name) + '</span></div>' +
+      '</div>' +
+      '<div class="sup-score-box"><span class="sup-score" data-role="score">0.00</span><span class="quiet tiny">/ 5.00</span></div>' +
+      '<div class="sup-line2"><span class="badge neutral" data-role="req"><i class="dot"></i>필수 -/4</span><span class="badge neutral" data-role="verify"><i class="dot"></i>' + esc(sup.verify) + '</span><span class="quiet small" data-role="facts"></span></div>' +
+      '<button type="button" class="btn fill sm sup-toggle" data-action="toggle" aria-expanded="false">편집<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>' +
+    '</div>' +
+    '<div class="sup-body" data-role="body" hidden>' +
+      '<label class="fld"><span class="fld-label">업체명</span><input class="inp" data-field="name" type="text" autocomplete="off" value="' + esc(sup.name) + '" placeholder="예: D사 (예시)"></label>' +
+      '<div class="grid2">' +
+        '<label class="fld"><span class="fld-label">예상 원가 절감률 (%)</span><input class="inp" data-field="costRate" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="' + esc(sup.costRate) + '" placeholder="예: 20"></label>' +
+        '<label class="fld"><span class="fld-label">예상 납기 (주)</span><input class="inp" data-field="leadWeeks" type="number" inputmode="decimal" min="0" step="1" value="' + esc(sup.leadWeeks) + '" placeholder="예: 14"></label>' +
+      '</div>' +
+      '<label class="fld"><span class="fld-label">글로벌 A/S 거점 메모</span><input class="inp" data-field="asNote" type="text" autocomplete="off" value="' + esc(sup.asNote) + '" placeholder="예: 유럽·동남아 거점 보유"></label>' +
+      '<div class="fld"><span class="fld-label">필수 선정 조건 (예 / 미확인 / 아니오)</span><div class="req-list">' + reqRows + '</div></div>' +
+      '<label class="fld"><span class="fld-label">결제조건 비고</span><input class="inp" data-field="paymentNote" type="text" autocomplete="off" value="' + esc(sup.paymentNote) + '" placeholder="예: 계약금 30% / 중도금 50% / 잔금 20%"></label>' +
+      '<div class="fld"><span class="fld-label">검증 상태 — 실제 존속 유무·실제 실적 기준</span>' +
+        '<div class="seg" role="radiogroup" aria-label="검증 상태">' + verifyBtns + '</div>' +
+      '</div>' +
+      '<div class="fld"><span class="fld-label">평가 점수 (1~5점)</span><div class="score-list">' + scoreRows + '</div></div>' +
+      '<label class="fld"><span class="fld-label">장점</span><textarea class="inp" data-field="pros" rows="3" placeholder="한 줄에 한 항목씩">' + esc(sup.pros) + '</textarea></label>' +
+      '<label class="fld"><span class="fld-label">단점</span><textarea class="inp" data-field="cons" rows="3" placeholder="한 줄에 한 항목씩">' + esc(sup.cons) + '</textarea></label>' +
+      '<label class="fld"><span class="fld-label">리스크 / 확인 필요사항</span><textarea class="inp" data-field="risk" rows="3" placeholder="실제 존속·실적 확인 등">' + esc(sup.risk) + '</textarea></label>' +
+      '<div class="sup-del">' +
+        '<button type="button" class="btn danger" data-action="del">업체 삭제</button>' +
+        '<div class="confirm" data-role="confirm" hidden>' +
+          '<span class="confirm-text">이 업체를 삭제할까요?</span>' +
+          '<button type="button" class="btn danger-solid sm" data-action="del-yes">삭제</button>' +
+          '<button type="button" class="btn fill sm" data-action="del-no">취소</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</article>';
+}
+
+function renderSupplierList() {
+  if (!state.supplierIds.length) {
+    listEl.innerHTML = '<p class="empty">등록된 업체가 없습니다. ‘업체 추가’로 후보 업체를 등록하세요.</p>';
+    return;
+  }
+  listEl.innerHTML = state.supplierIds.map(function (id) { return supplierCardHTML(state.suppliers[id]); }).join('');
+}
+
+function newId(prefix) {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function addSupplier() {
+  const id = newId('s');
+  state.suppliers[id] = {
+    id: id, name: '새 업체', costRate: '', leadWeeks: '', asNote: '', verify: '확인필요',
+    req: { entity: '미확인', autoExp: '미확인', engineers: '미확인', payment: '미확인' },
+    paymentNote: DEFAULT_PAYMENT_NOTE,
+    scores: { cost: 3, schedule: 3, as: 3, existence: 3, tech: 3 }, pros: '', cons: '', risk: ''
+  };
+  state.supplierIds.push(id);
+  saveSupplierIds(store, state.supplierIds);
+  renderSupplierList();
+  renderCompare();
+  renderReport();
+  const card = listEl.querySelector('.sup[data-id="' + id + '"]');
+  if (card) {
+    const tgl = card.querySelector('[data-action="toggle"]');
+    if (tgl) tgl.click();
+    const nameInp = card.querySelector('input[data-field="name"]');
+    if (nameInp) { nameInp.focus(); if (nameInp.select) nameInp.select(); }
+    if (card.scrollIntoView) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  toast('새 업체를 추가했습니다. 업체명과 평가 항목을 입력하세요');
+}
+
+function deleteSupplier(id) {
+  state.supplierIds = state.supplierIds.filter(function (x) { return x !== id; });
+  delete state.suppliers[id];
+  saveSupplierIds(store, state.supplierIds);
+  renderSupplierList();
+  renderCompare();
+  renderReport();
+  toast('업체를 삭제했습니다');
+}
+
+listEl.addEventListener('input', function (e) {
+  const card = e.target.closest ? e.target.closest('.sup') : null;
+  if (!card) return;
+  const field = e.target.dataset ? e.target.dataset.field : null;
+  if (!field) return;
+  const sup = state.suppliers[card.dataset.id];
+  if (!sup) return;
+  sup[field] = e.target.value;
+  saveSupplierField(store, sup.id, field, e.target.value);
+  renderCompare();
+  renderReport();
+});
+
+listEl.addEventListener('click', function (e) {
+  const btn = e.target.closest ? e.target.closest('button[data-action]') : null;
+  if (!btn) return;
+  const card = btn.closest('.sup');
+  if (!card) return;
+  const id = card.dataset.id;
+  const sup = state.suppliers[id];
+  if (!sup) return;
+  const action = btn.dataset.action;
+  if (action === 'toggle') {
+    const body = card.querySelector('[data-role="body"]');
+    const willOpen = body.hidden;
+    body.hidden = !willOpen;
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    btn.innerHTML = (willOpen ? '접기' : '편집') + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-' + (willOpen ? 'up' : 'down') + '"></use></svg>';
+  } else if (action === 'verify') {
+    sup.verify = btn.dataset.value;
+    saveSupplierField(store, id, 'verify', sup.verify);
+    renderCompare();
+    renderReport();
+  } else if (action === 'req') {
+    const rid = btn.dataset.req;
+    if (!sup.req) sup.req = {};
+    sup.req[rid] = reqState(btn.dataset.value);
+    saveSupplierReq(store, id, rid, sup.req[rid]);
+    renderCompare();
+    renderReport();
+  } else if (action === 'score') {
+    const crit = btn.dataset.crit;
+    sup.scores[crit] = clampScore(btn.dataset.value);
+    saveSupplierScore(store, id, crit, sup.scores[crit]);
+    renderCompare();
+    renderReport();
+  } else if (action === 'del') {
+    const box = card.querySelector('[data-role="confirm"]');
+    if (box) box.hidden = false;
+    btn.hidden = true;
+  } else if (action === 'del-no') {
+    const box = card.querySelector('[data-role="confirm"]');
+    if (box) box.hidden = true;
+    const delBtn = card.querySelector('[data-action="del"]');
+    if (delBtn) delBtn.hidden = false;
+  } else if (action === 'del-yes') {
+    deleteSupplier(id);
+  }
+});
+
+document.getElementById('addSupplier').addEventListener('click', addSupplier);
+
+/* ---------- Compare rendering ---------- */
+function renderCompare() {
+  const data = collectState();
+  const ranked = rankSuppliers(data.suppliers, data.weights);
+  const norm = normalizeWeights(data.weights).normalized;
+
+  // Hero: 1위 추천
+  const hero = document.getElementById('heroCard');
+  if (!ranked.length) {
+    hero.innerHTML = '<div class="hero-quiet">비교할 후보 업체가 없습니다</div>' +
+      '<p class="hero-sub">아래 ‘업체 추가’로 후보 업체를 등록하면 가중점수 순위와 1위 추천이 표시됩니다.</p>';
+  } else {
+    const top = ranked[0];
+    const tied = ranked.filter(function (r) { return Math.abs(r.total - top.total) < 0.005; });
+    const strong = CRITERIA.map(function (c) {
+      const score = clampScore(top.scores[c.id]);
+      return { label: c.label, score: score, contribution: (norm[c.id] / 100) * score };
+    }).sort(function (a, b) { return b.contribution - a.contribution; }).slice(0, 2);
+    const unverified = tied.filter(function (t) { return t.verify !== '검증완료'; });
+    const strongText = strong.map(function (s) { return s.label + '(' + s.score + '점)'; }).join(' · ');
+    const tiedReq = tied.map(function (t) {
+      return { name: t.name, info: requirementStatus(t), paymentNote: String(t.paymentNote || '').trim() };
+    });
+    const worstReq = tiedReq.reduce(function (a, b) { return b.info.met < a.info.met ? b : a; });
+    const reqAllMet = tiedReq.every(function (x) { return x.info.allMet; });
+    const reqCaveat = reqAllMet ? ''
+      : '<p class="hero-warn">' + (tied.length > 1 ? esc(worstReq.name) + ' ' : '') + '필수 조건 ' + worstReq.info.met + '/' + worstReq.info.total +
+        ' — 미충족: ' + esc(unmetConditionText(worstReq.info.unmet, worstReq.paymentNote)) + ' · 선정 전 확인 필요</p>';
+    const caveat = unverified.length
+      ? '<p class="hero-warn">검증 상태 ‘' + esc(unverified[0].verify) + '’ — 계약 전 실제 존속 유무·실제 실적 확인이 필요합니다</p>'
+      : '';
+    hero.innerHTML = '<div class="hero-label">가중점수 ' + (tied.length > 1 ? '공동 ' : '') + '1위 추천</div>' +
+      '<div class="hero-main">' +
+        '<div class="hero-name">' + esc(tied.map(function (t) { return t.name; }).join(' · ')) + '</div>' +
+        '<div class="hero-score">' + top.total.toFixed(2) + '<span class="hero-unit"> / 5.00</span></div>' +
+      '</div>' +
+      '<div class="hero-meta"><span class="hero-badge">' + esc(top.verify) + '</span>' +
+        '<span class="hero-badge ' + (reqAllMet ? 'ok' : 'bad') + '">필수 ' + worstReq.info.met + '/' + worstReq.info.total + (reqAllMet ? ' 충족' : ' 미충족') + '</span>' +
+        '<span>주요 강점: ' + esc(strongText) + '</span></div>' +
+      reqCaveat + caveat;
+  }
+
+  // Bar chart
+  const chart = document.getElementById('chart');
+  if (!ranked.length) {
+    chart.innerHTML = '<p class="empty">등록된 업체가 없습니다.</p>';
+  } else {
+    chart.innerHTML = ranked.map(function (r) {
+      const w = Math.max(2, (r.total / 5) * 100).toFixed(1);
+      return '<div class="barrow' + (r.rank === 1 ? ' first' : '') + '">' +
+        '<div class="barrow-top">' +
+          '<span class="barrow-rank">' + r.rank + '위</span>' +
+          '<span class="barrow-name">' + esc(r.name) + '</span>' +
+          '<span class="barrow-score">' + r.total.toFixed(2) + '</span>' +
+        '</div>' +
+        '<div class="barrow-track" role="img" aria-label="' + esc(r.name) + ' 가중점수 ' + r.total.toFixed(2) + '점 (5점 만점)">' +
+          '<div class="barrow-fill" style="width:' + w + '%"></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // Category strengths
+  const leaders = categoryLeaders(data.suppliers);
+  document.getElementById('strengths').innerHTML = CRITERIA.map(function (c) {
+    const l = leaders[c.id];
+    const leadersText = l.leaders.length
+      ? esc(l.leaders.map(function (x) { return x.name; }).join(' · ')) + ' <b>' + l.score + '점</b>'
+      : '-';
+    return '<div class="strrow">' +
+      '<span class="strlabel">' + esc(c.label) + '<span class="quiet small"> · 가중 ' + fmtPctValue(norm[c.id]) + '</span></span>' +
+      '<span class="strval">' + leadersText + '</span>' +
+      '</div>';
+  }).join('');
+
+  // Update supplier card summaries
+  state.supplierIds.forEach(function (id) {
+    const sup = state.suppliers[id];
+    const card = listEl.querySelector('.sup[data-id="' + id + '"]');
+    if (!sup || !card) return;
+    const rr = ranked.find(function (r) { return r.id === id; });
+    const rankEl = card.querySelector('[data-role="rank"]');
+    if (rankEl) {
+      rankEl.textContent = rr ? rr.rank + '위' : '-';
+      rankEl.className = 'rank-tag' + (rr && rr.rank === 1 ? ' top' : '');
+    }
+    const scoreEl = card.querySelector('[data-role="score"]');
+    if (scoreEl) scoreEl.textContent = rr ? rr.total.toFixed(2) : '-';
+    const nameEl = card.querySelector('[data-role="name"]');
+    if (nameEl) nameEl.textContent = sup.name || '(이름 없음)';
+    const badge = card.querySelector('[data-role="verify"]');
+    if (badge) {
+      badge.className = 'badge ' + verifyTone(sup.verify);
+      badge.innerHTML = '<i class="dot"></i>' + esc(sup.verify);
+    }
+    const reqInfo = requirementStatus(sup);
+    const reqBadge = card.querySelector('[data-role="req"]');
+    if (reqBadge) {
+      reqBadge.className = 'badge ' + reqInfo.tone;
+      reqBadge.innerHTML = '<i class="dot"></i>' + esc(reqBadgeText(reqInfo));
+    }
+    const facts = card.querySelector('[data-role="facts"]');
+    if (facts) facts.textContent = '원가절감 ' + fmtNum(sup.costRate, '%') + ' · 납기 ' + fmtNum(sup.leadWeeks, '주');
+    card.querySelectorAll('[data-weight-label]').forEach(function (el) {
+      el.textContent = '가중 ' + fmtPctValue(norm[el.dataset.weightLabel]);
+    });
+    card.querySelectorAll('.scores button').forEach(function (b) {
+      const on = clampScore(sup.scores[b.dataset.crit]) === Number(b.dataset.value);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    card.querySelectorAll('.seg button[data-action="verify"]').forEach(function (b) {
+      b.setAttribute('aria-checked', b.dataset.value === sup.verify ? 'true' : 'false');
+    });
+    card.querySelectorAll('.seg button[data-action="req"]').forEach(function (b) {
+      const st = reqState(sup.req && sup.req[b.dataset.req]);
+      b.setAttribute('aria-checked', b.dataset.value === st ? 'true' : 'false');
+    });
+  });
+}
+
+/* ---------- Plan ---------- */
+const stepListEl = document.getElementById('stepList');
+
+function stepCardHTML(step) {
+  const statusBtns = PLAN_STATES.map(function (v) {
+    return '<button type="button" role="radio" aria-checked="false" data-action="status" data-value="' + esc(v) + '">' + esc(v) + '</button>';
+  }).join('');
+  return '<article class="card step" data-id="' + esc(step.id) + '">' +
+    '<div class="step-head">' +
+      '<label class="chk-wrap"><input type="checkbox" class="chk" data-action="done" aria-label="단계 완료"><span class="chk-box"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg></span></label>' +
+      '<div class="step-title-col">' +
+        '<div class="step-meta"><span class="phase" data-role="phase">Phase</span><span class="badge neutral" data-role="status"><i class="dot"></i>예정</span></div>' +
+        '<input class="inp step-title" data-field="title" type="text" autocomplete="off" value="' + esc(step.title) + '" aria-label="단계명">' +
+      '</div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<label class="fld"><span class="fld-label">일정 (주차)</span><input class="inp" data-field="period" type="text" autocomplete="off" value="' + esc(step.period) + '" placeholder="예: W1~W2"></label>' +
+      '<label class="fld"><span class="fld-label">목표 완료일</span><input class="inp" data-field="due" type="date" value="' + esc(step.due) + '"></label>' +
+    '</div>' +
+    '<div class="fld"><span class="fld-label">진행 상태</span>' +
+      '<div class="seg" role="radiogroup" aria-label="진행 상태">' + statusBtns + '</div>' +
+    '</div>' +
+    '<label class="fld"><span class="fld-label">담당</span><input class="inp" data-field="owner" type="text" autocomplete="off" value="' + esc(step.owner) + '" placeholder="담당 부서/역할"></label>' +
+    '<label class="fld"><span class="fld-label">산출물 / 메모</span><textarea class="inp" data-field="output" rows="2" placeholder="단계 산출물, 메모">' + esc(step.output) + '</textarea></label>' +
+    '<div class="step-del">' +
+      '<button type="button" class="linkbtn" data-action="del">이 단계 삭제</button>' +
+      '<div class="confirm" data-role="confirm" hidden>' +
+        '<span class="confirm-text">이 단계를 삭제할까요?</span>' +
+        '<button type="button" class="btn danger-solid sm" data-action="del-yes">삭제</button>' +
+        '<button type="button" class="btn fill sm" data-action="del-no">취소</button>' +
+      '</div>' +
+    '</div>' +
+  '</article>';
+}
+
+function renderStepList() {
+  if (!state.planIds.length) {
+    stepListEl.innerHTML = '<section class="card"><p class="empty">등록된 추진 단계가 없습니다. ‘단계 추가’로 새 단계를 만드세요.</p></section>';
+    return;
+  }
+  stepListEl.innerHTML = state.planIds.map(function (id) { return stepCardHTML(state.steps[id]); }).join('');
+}
+
+function renderPlan() {
+  const data = collectState();
+  const pg = planProgress(data.steps);
+  document.getElementById('planPct').textContent = pg.pct + '%';
+  document.getElementById('planBar').style.width = pg.pct + '%';
+  document.getElementById('planBarWrap').setAttribute('aria-valuenow', String(pg.pct));
+  document.getElementById('planCounts').textContent = '완료 ' + pg.done + ' · 진행중 ' + pg.doing + ' · 예정 ' + pg.todo + ' · 전체 ' + pg.total + '단계';
+  state.planIds.forEach(function (id, i) {
+    const s = state.steps[id];
+    const card = stepListEl.querySelector('.step[data-id="' + id + '"]');
+    if (!s || !card) return;
+    const phaseEl = card.querySelector('[data-role="phase"]');
+    if (phaseEl) phaseEl.textContent = 'Phase ' + (i + 1);
+    const badge = card.querySelector('[data-role="status"]');
+    if (badge) {
+      badge.className = 'badge ' + statusTone(s.status);
+      badge.innerHTML = '<i class="dot"></i>' + esc(s.status);
+    }
+    card.querySelectorAll('.seg button[data-action="status"]').forEach(function (b) {
+      b.setAttribute('aria-checked', b.dataset.value === s.status ? 'true' : 'false');
+    });
+    const chk = card.querySelector('input.chk');
+    if (chk) {
+      chk.checked = (s.status === '완료');
+      chk.setAttribute('aria-label', 'Phase ' + (i + 1) + ' 완료 체크');
+    }
+    const titleInp = card.querySelector('input[data-field="title"]');
+    if (titleInp) titleInp.setAttribute('aria-label', 'Phase ' + (i + 1) + ' 단계명');
+  });
+}
+
+function addStep() {
+  const id = newId('p');
+  state.steps[id] = { id: id, title: '새 단계', period: '', due: '', status: '예정', owner: '', output: '' };
+  state.planIds.push(id);
+  savePlanIds(store, state.planIds);
+  renderStepList();
+  renderPlan();
+  renderReport();
+  const card = stepListEl.querySelector('.step[data-id="' + id + '"]');
+  if (card) {
+    const titleInp = card.querySelector('input[data-field="title"]');
+    if (titleInp) { titleInp.focus(); if (titleInp.select) titleInp.select(); }
+    if (card.scrollIntoView) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  toast('새 단계를 추가했습니다');
+}
+
+function deleteStep(id) {
+  state.planIds = state.planIds.filter(function (x) { return x !== id; });
+  delete state.steps[id];
+  savePlanIds(store, state.planIds);
+  renderStepList();
+  renderPlan();
+  renderReport();
+  toast('단계를 삭제했습니다');
+}
+
+function setStepStatus(id, status) {
+  const s = state.steps[id];
+  if (!s || PLAN_STATES.indexOf(status) === -1) return;
+  s.status = status;
+  saveStepField(store, id, 'status', status);
+  renderPlan();
+  renderReport();
+}
+
+stepListEl.addEventListener('input', function (e) {
+  const card = e.target.closest ? e.target.closest('.step') : null;
+  if (!card) return;
+  const field = e.target.dataset ? e.target.dataset.field : null;
+  if (!field) return;
+  const s = state.steps[card.dataset.id];
+  if (!s) return;
+  s[field] = e.target.value;
+  saveStepField(store, s.id, field, e.target.value);
+  renderReport();
+});
+stepListEl.addEventListener('change', function (e) {
+  if (!e.target || !e.target.classList || !e.target.classList.contains('chk')) return;
+  const card = e.target.closest ? e.target.closest('.step') : null;
+  if (!card) return;
+  setStepStatus(card.dataset.id, e.target.checked ? '완료' : '예정');
+});
+stepListEl.addEventListener('click', function (e) {
+  const btn = e.target.closest ? e.target.closest('button[data-action]') : null;
+  if (!btn) return;
+  const card = btn.closest('.step');
+  if (!card) return;
+  const id = card.dataset.id;
+  const action = btn.dataset.action;
+  if (action === 'status') {
+    setStepStatus(id, btn.dataset.value);
+  } else if (action === 'del') {
+    const box = card.querySelector('[data-role="confirm"]');
+    if (box) box.hidden = false;
+    btn.hidden = true;
+  } else if (action === 'del-no') {
+    const box = card.querySelector('[data-role="confirm"]');
+    if (box) box.hidden = true;
+    const delBtn = card.querySelector('[data-action="del"]');
+    if (delBtn) delBtn.hidden = false;
+  } else if (action === 'del-yes') {
+    deleteStep(id);
+  }
+});
+document.getElementById('addStep').addEventListener('click', addStep);
+
+/* ---------- Report ---------- */
+function renderReport() {
+  const data = collectState();
+  const m = buildReportModel(data);
+  const el = document.getElementById('reportBody');
+  if (!el) return;
+  const vc = m.summary.verifyCounts;
+  const pg = m.summary.progress;
+  const top = m.summary.top;
+
+  const stats = '<div class="stats">' +
+    '<div class="stat"><div class="stat-label">검토 업체 수</div><div class="stat-val">' + m.summary.supplierCount + '<span class="stat-unit">개사</span></div></div>' +
+    '<div class="stat"><div class="stat-label">검증 상태 (완료 · 확인 · 보류)</div><div class="stat-val small-val">' + vc['검증완료'] + ' · ' + vc['확인필요'] + ' · ' + vc['보류/주의'] + '</div></div>' +
+    '<div class="stat"><div class="stat-label">추진플랜 진행률</div><div class="stat-val">' + pg.pct + '<span class="stat-unit">%</span></div></div>' +
+    '<div class="stat"><div class="stat-label">가중점수 ' + (top && top.tied ? '공동 ' : '') + '1위 추천</div><div class="stat-val small-val">' + (top ? esc(top.name) + ' <span class="stat-score">' + top.total.toFixed(2) + '</span>' : '-') + '</div></div>' +
+    '</div>' +
+    (top ? '<p class="rmeta-line">주요 강점 항목: ' + esc(top.strong.map(function (s) { return s.label + '(' + s.score + '점)'; }).join(' · ')) +
+      (top.unverified.length ? ' · <b class="rl-warn">검증 상태 ‘' + esc(top.unverified[0].verify) + '’ 확인 필요</b>' : '') + '</p>' : '') +
+    (m.summary.reqComplete.length || m.summary.reqIncomplete.length
+      ? '<p class="rmeta-line">필수 조건 4/4 충족: ' + (m.summary.reqComplete.length ? esc(m.summary.reqComplete.join(' · ')) : '없음') +
+        (m.summary.reqIncomplete.length ? ' · <b class="rl-warn">미충족: ' + esc(m.summary.reqIncomplete.join(' · ')) + '</b>' : '') + '</p>'
+      : '');
+
+  const rowsHtml = m.rows.length ? m.rows.map(function (r) {
+    return '<div class="rcmp">' +
+      '<div class="rcmp-head"><span class="rcmp-rank">' + r.rank + '위</span><b>' + esc(r.name) + '</b>' +
+        '<span class="badge ' + r.reqTone + '"><i class="dot"></i>필수 ' + r.reqMet + '/' + r.reqTotal + '</span>' +
+        '<span class="badge ' + verifyTone(r.verify) + '"><i class="dot"></i>' + esc(r.verify) + '</span>' +
+        '<span class="rcmp-score">' + r.total.toFixed(2) + '</span></div>' +
+      '<div class="rcmp-grid">' +
+        '<div><span>원가 절감률</span><b>' + esc(r.costRate) + '</b></div>' +
+        '<div><span>예상 납기</span><b>' + esc(r.leadWeeks) + '</b></div>' +
+        '<div class="wide"><span>글로벌 A/S</span><b>' + esc(r.asNote) + '</b></div>' +
+        '<div class="wide"><span>필수 조건 (' + r.reqMet + '/' + r.reqTotal + ')</span><b>' + esc(r.reqDetailText) + '</b></div>' +
+        '<div class="wide"><span>결제조건</span><b>' + esc(r.paymentCell) + '</b></div>' +
+      '</div>' +
+      '<div class="rcmp-pc">' +
+        '<div><span class="pc-label plus">장점</span>' + (r.pros.length ? '<ul>' + r.pros.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="quiet small">-</div>') + '</div>' +
+        '<div><span class="pc-label minus">단점</span>' + (r.cons.length ? '<ul>' + r.cons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="quiet small">-</div>') + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('') : '<p class="empty">검토 중인 업체가 없습니다. 비교 분석 탭에서 후보 업체를 추가하세요.</p>';
+
+  const checksHtml = m.checks.length ? m.checks.map(function (c) {
+    return '<li><b>' + esc(c.name) + '</b> <span class="badge ' + verifyTone(c.verify) + '"><i class="dot"></i>' + esc(c.verify) + '</span> — ' + esc(c.risk) +
+      ' <span class="quiet">(실제 존속·실적 ' + c.existence + '/5)</span></li>';
+  }).join('') : '<li>모든 후보 업체가 검증완료 상태입니다. 계약 전 아래 공통 확인 항목은 원본으로 재확인합니다.</li>';
+
+  const reqChecksHtml = m.reqChecks.length ? m.reqChecks.map(function (c) {
+    return '<li><b>' + esc(c.name) + '</b> <span class="badge ' + c.tone + '"><i class="dot"></i>필수 ' + c.met + '/' + c.total + '</span> — ' + esc(c.text) + '</li>';
+  }).join('') : (m.rows.length ? '<li>모든 후보 업체가 필수 조건 4/4를 충족했습니다.</li>' : '<li>검토 중인 업체가 없습니다.</li>');
+
+  const planHtml = m.planRows.length ? m.planRows.map(function (p) {
+    return '<div class="rplan-row">' +
+      '<div class="rplan-top"><span class="rplan-phase">' + esc(p.phase) + '</span><span class="badge ' + statusTone(p.status) + '"><i class="dot"></i>' + esc(p.status) + '</span></div>' +
+      '<div class="rplan-title">' + esc(p.title) + '</div>' +
+      '<div class="rplan-meta">' + esc(p.period) + (p.due ? ' · 목표 ' + esc(p.due) : '') + ' · 담당 ' + esc(p.owner) + '</div>' +
+      '<div class="rplan-out">산출물: ' + esc(p.output) + '</div>' +
+    '</div>';
+  }).join('') : '<p class="empty">등록된 추진 단계가 없습니다.</p>';
+
+  el.innerHTML =
+    '<h2 class="rpt-title">' + esc(m.title) + '</h2>' +
+    '<p class="rpt-meta">' + (m.date ? '보고일 ' + esc(m.date) : '') + (m.date && m.project ? ' · ' : '') + (m.project ? '대상: ' + esc(m.project) : '') + '</p>' +
+
+    '<section class="rsec"><h3>1. 추진 목적 — 3대 핵심 목표</h3>' +
+      '<ol class="rlist num">' + m.goals.map(function (g) { return '<li><b>' + esc(g.label) + '</b> — ' + esc(g.detail) + '</li>'; }).join('') + '</ol>' +
+    '</section>' +
+
+    '<section class="rsec"><h3>2. 필수 선정 조건 &amp; 표준 결제조건</h3>' +
+      '<div class="rreq">' +
+        '<div class="rreq-title">필수 선정 조건 (4개 항목 모두 충족 필요)</div>' +
+        '<ul>' + m.requirements.conditions.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
+        '<div class="rreq-title">표준 결제조건</div>' +
+        '<p class="rreq-terms">' + esc(m.requirements.paymentTerms) + '</p>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="rsec"><h3>3. 핵심 현황 요약</h3>' + stats + '</section>' +
+
+    '<section class="rsec"><h3>4. 업체별 장단점 및 비교 요약</h3><div class="rcmp-list">' + rowsHtml + '</div></section>' +
+
+    '<section class="rsec"><h3>5. 핵심 검증 포인트 — 실제 존속 유무 · 실제 실적</h3>' +
+      '<ul class="rlist">' + checksHtml + '</ul>' +
+      '<p class="rsub">필수 조건 미충족 · 결제조건 미수용 업체</p>' +
+      '<ul class="rlist">' + reqChecksHtml + '</ul>' +
+      '<div class="rchecklist"><div class="rchecklist-title">공통 확인 항목</div>' +
+        '<ul>' + m.checklist.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="rsec"><h3>6. 추진 마스터플랜 요약</h3><div class="rplan">' + planHtml + '</div></section>' +
+
+    '<section class="rsec"><h3>7. 리스크 및 대응 방안 / 의사결정 요청사항</h3>' +
+      '<p class="rsub">리스크 및 대응 방안</p><ul class="rlist">' + m.risks.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+      '<p class="rsub">경영진 의사결정 요청사항</p><ul class="rlist">' + m.requests.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+    '</section>' +
+
+    '<p class="rfoot">※ 이 보고서는 ‘중국 업체 개발 추진 툴’ 입력값으로 자동 생성된 초안입니다.</p>';
+}
+
+/* ---------- Copy / download ---------- */
+function currentMarkdown() {
+  return buildMarkdown(buildReportModel(collectState()));
+}
+function copyReport() {
+  const text = currentMarkdown();
+  const fb = document.getElementById('copyFallback');
+  // Shows the report as selectable plain text in the page (press-and-hold to copy),
+  // and additionally tries the legacy execCommand copy as a best effort.
+  const showFallback = function () {
+    fb.hidden = false;
+    fb.value = text;
+    try { fb.focus(); fb.select(); } catch (e) {}
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) toast('보고서 텍스트를 복사했습니다');
+    else toast('아래에 표시된 보고서 텍스트를 길게 눌러 복사해 주세요');
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        fb.hidden = true;
+        toast('보고서 텍스트를 복사했습니다');
+      }, showFallback);
+      return;
+    }
+  } catch (e) {}
+  showFallback();
+}
+document.getElementById('copyBtn').addEventListener('click', copyReport);
+
+const mdBtn = document.getElementById('mdBtn');
+mdBtn.addEventListener('click', function () {
+  const md = currentMarkdown();
+  try {
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    mdBtn.href = url;
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+  } catch (e) {
+    mdBtn.href = 'data:text/markdown;charset=utf-8,' + encodeURIComponent(md);
+  }
+});
+
+/* ---------- Init ---------- */
+(function init() {
+  // meta inputs
+  const metaTitle = document.getElementById('metaTitle');
+  const metaDate = document.getElementById('metaDate');
+  const metaProject = document.getElementById('metaProject');
+  const metaRequest = document.getElementById('metaRequest');
+  const metaPaymentTerms = document.getElementById('metaPaymentTerms');
+  metaTitle.value = state.meta.title;
+  metaDate.value = state.meta.date;
+  metaProject.value = state.meta.project;
+  metaRequest.value = state.meta.request;
+  metaPaymentTerms.value = state.meta.paymentTerms;
+  const bindMeta = function (key) {
+    return function (e) {
+      state.meta[key] = e.target.value;
+      store.set(KEY.meta(key), e.target.value);
+      renderReport();
+    };
+  };
+  metaTitle.addEventListener('input', bindMeta('title'));
+  metaDate.addEventListener('input', bindMeta('date'));
+  metaDate.addEventListener('change', bindMeta('date'));
+  metaProject.addEventListener('input', bindMeta('project'));
+  metaRequest.addEventListener('input', bindMeta('request'));
+  metaPaymentTerms.addEventListener('input', bindMeta('paymentTerms'));
+
+  // tabs
+  const tabBtns = document.querySelectorAll('.tab');
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const idx = TABS.indexOf(btn.dataset.tab);
+      const next = TABS[(idx + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+      switchTab(next, true);
+    });
+  });
+
+  renderWeights();
+  renderSupplierList();
+  renderStepList();
+  renderPlan();
+  renderCompare();
+  renderReport();
+  switchTab(sessionGet('ui.tab', 'compare'));
+})();
+/* ==== APP:END ==== */
+</script>
+</body>
+</html>
